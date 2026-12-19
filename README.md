@@ -1,100 +1,191 @@
-# URL Shortener Backend API
+# URL Shortener Backend
 
-A backend-only URL shortener built with Java 17, Spring Boot, Spring Data JPA and MySQL. Test it with Postman; no frontend is included.
+A backend application developed using Java, Spring Boot, and MySQL that converts long URLs into short, easy-to-share links.
+
+Users can generate random short URLs or create their own custom short codes. The application redirects users to the original URL and tracks the number of clicks.
+
+## Project Overview
+
+The URL Shortener is a REST API-based backend application designed to simplify long URLs.
+
+For example:
+
+**Original URL:**
+`https://www.wikipedia.org`
+
+**Short URL:**
+`http://localhost:8081/VGQS5IA`
+
+When a user opens the short URL, the application redirects them to the original website.
+
+## Technologies Used
+
+- Java 21
+- Spring Boot 3.4.5
+- Spring Data JPA
+- Hibernate
+- MySQL 8
+- Maven
+- REST APIs
+- Swagger / OpenAPI
+- Postman
+- Git and GitHub
+
+## Architecture
+
+The project follows a layered architecture.
+
+```text
+          Client (Postman / Browser)
+                    |
+                    v
+              Controller
+                    |
+                    v
+                Service
+             (Business Logic)
+                    |
+                    v
+               Repository
+                    |
+                    v
+                MySQL DB
+```
+
+### Layers Explained
+
+1. **Controller Layer:** Handles HTTP requests and sends responses to clients.
+2. **Service Layer:** Contains business logic such as short code generation, URL validation, redirection, expiration, and click tracking.
+3. **Repository Layer:** Communicates with the MySQL database using Spring Data JPA.
+4. **Entity Layer:** Represents the database table and its fields.
+5. **Exception Layer:** Handles errors such as invalid URLs, duplicate custom codes, and expired or missing URLs.
 
 ## Features
-- Convert long HTTP/HTTPS URLs into short links.
-- Generate random 7-character codes and check for existing codes.
-- Redirect short links to original URLs (HTTP 302).
-- Track click counts.
-- Optional expiry date.
-- View URL statistics and delete a short link.
-- Request validation and centralized exception handling.
 
-## Requirements
-- JDK 17+
-- Maven 3.6+
-- MySQL 8+
-- Postman (for API testing)
+- Generate random 7-character short URLs.
+- Create custom short URLs.
+- Validate custom codes (3–20 alphanumeric characters).
+- Prevent duplicate custom short codes.
+- Redirect short URLs to original URLs.
+- Track URL click counts.
+- View details of a short URL.
+- Retrieve all saved URLs.
+- Delete short URLs.
+- Automatically expire URLs after 7 days.
+- Validate original URLs.
+- Global exception handling.
+- URL analytics API.
+- Swagger API documentation.
 
-## Run locally
-1. Create a MySQL database (optional because `createDatabaseIfNotExist=true` is configured):
-   ```sql
-   CREATE DATABASE url_shortener;
-   ```
-2. Open `src/main/resources/application.properties` and set your MySQL username/password, or set environment variables:
-   - `DB_URL`
-   - `DB_USERNAME`
-   - `DB_PASSWORD`
-   - `APP_BASE_URL`
-3. Import the project as **Existing Maven Project** in Eclipse.
-4. Run `UrlShortenerApplication.java` as **Java Application** or run:
-   ```bash
-   mvn spring-boot:run
-   ```
-5. Server runs at `http://localhost:8080`.
+## REST API Endpoints
 
-> For local testing, the generated short URL uses `http://localhost:8080`. Other devices cannot open localhost links; deploy the app and set `APP_BASE_URL` to its public domain for real sharing.
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/shorten` | Create a short URL |
+| GET | `/{shortCode}` | Redirect to original URL |
+| GET | `/api/urls/{shortCode}` | Get URL details |
+| GET | `/api/urls` | Get all URLs |
+| DELETE | `/api/urls/{shortCode}` | Delete a URL |
+| GET | `/api/analytics` | Get URL analytics |
 
-## API examples
+## Sample API Request
 
-### 1. Create a short URL
-`POST http://localhost:8080/api/shorten`
+**POST** `/api/shorten`
 
-Header: `Content-Type: application/json`
-
-Body:
 ```json
 {
-  "originalUrl": "https://www.example.com/articles/java-spring-boot",
-  "expiresAt": null
+  "originalUrl": "https://www.google.com",
+  "customCode": "google123"
 }
 ```
 
-Example response:
+The `customCode` field is optional. If omitted, the application generates a random short code.
+
+## Sample API Response
+
 ```json
 {
-  "originalUrl": "https://www.example.com/articles/java-spring-boot",
-  "shortUrl": "http://localhost:8080/aB12xYz",
-  "shortCode": "aB12xYz",
-  "createdAt": "2026-12-18T20:00:00",
-  "expiresAt": null
+  "shortCode": "google123",
+  "originalUrl": "https://www.google.com",
+  "shortUrl": "http://localhost:8081/google123"
 }
 ```
-The short code in the response is generated dynamically; your result will differ.
 
-### 2. Redirect
-Open the returned short URL in a browser, or send:
-`GET http://localhost:8080/{shortCode}`
+## Database Design
 
-The API responds with HTTP **302 Found** and a `Location` header containing the original URL.
+**Database:** `url_shortener`
 
-### 3. View click statistics
-`GET http://localhost:8080/api/urls/{shortCode}/stats`
+**Table:** `short_urls`
 
-### 4. Delete a short URL
-`DELETE http://localhost:8080/api/urls/{shortCode}`
+| Column | Description |
+|---|---|
+| id | Primary key |
+| original_url | Original long URL |
+| short_code | Unique short code |
+| click_count | Number of clicks |
+| created_at | URL creation date |
+| expires_at | URL expiration date |
 
-## Database
-Spring Data JPA creates/updates the `short_urls` table automatically in development. Main columns:
-- `id`
-- `original_url`
-- `short_code`
-- `created_at`
-- `expires_at`
-- `click_count`
+## URL Analytics
 
-## Suggested GitHub repository description
-"Backend-only URL Shortener REST API built with Java, Spring Boot, Spring Data JPA and MySQL. Supports unique short-code generation, URL redirection, expiry dates and click analytics."
+The analytics API provides:
 
-## Important learning points for interviews
-Be ready to explain:
-- Controller-Service-Repository layered architecture.
-- How short codes are generated and checked for uniqueness.
-- Why redirects use HTTP 302.
-- How JPA maps the entity to a MySQL table.
-- How expiry validation and click counting work.
-- Why a database unique constraint is important.
+- Total URLs created
+- Total clicks
+- Active URLs
+- Expired URLs
 
-## Current project scope
-This is a learning/portfolio starter project. Before production use, add stronger concurrency-safe code allocation/retry handling, rate limiting, abuse and malware checks, URL allow/block policies, authentication for management endpoints, and automated integration tests. Do not expose private database credentials in GitHub.
+## Exception Handling
+
+The application handles errors such as:
+
+- Invalid original URL (400 Bad Request)
+- Duplicate custom short code (400 Bad Request)
+- Short URL not found (404 Not Found)
+- Expired short URL (404 Not Found)
+
+## How to Run the Project Locally
+
+1. Clone the repository.
+
+```bash
+git clone https://github.com/Sejal-235/url-shortener-backend.git
+```
+
+2. Open the project in Eclipse or IntelliJ IDEA.
+
+3. Create a MySQL database.
+
+```sql
+CREATE DATABASE url_shortener;
+```
+
+4. Configure database connection properties in `application.properties`.
+
+5. Set the `DB_PASSWORD` environment variable with your MySQL password.
+
+6. Run the main Spring Boot application:
+
+`UrlShortenerApplication.java`
+
+7. The application runs on:
+
+`http://localhost:8081`
+
+## Swagger Documentation
+
+After starting the application, open:
+
+`http://localhost:8081/swagger-ui/index.html`
+
+## Testing
+
+All REST API endpoints were tested using Postman.
+
+## Author
+
+**Sejal Chaudhari**
+
+Computer Engineering Student
+
+GitHub: https://github.com/Sejal-235
